@@ -1,7 +1,7 @@
 # finretain
 
 Simple ReAct agent
-Agent generated with `agents-cli` version `1.3.1`
+Agent generated with `agents-cli` version `1.4.1`
 
 ## Project Structure
 

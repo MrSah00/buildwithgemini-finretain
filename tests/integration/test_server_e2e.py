@@ -166,10 +166,10 @@ def test_adk_run_sse(server_fixture: subprocess.Popen[str]) -> None:
     has_text_content = any(
         (content := event.get("content"))
         and content.get("parts")
-        and any(part.get("text") for part in content["parts"])
+        and any(part.get("text") or part.get("inlineData") or part.get("inline_data") for part in content["parts"])
         for event in events
     )
-    assert has_text_content, "Expected at least one event with text content"
+    assert has_text_content, "Expected at least one event with text or inline_data content"
 
 
 def test_a2a_chat_stream(server_fixture: subprocess.Popen[str]) -> None:
@@ -260,7 +260,8 @@ def test_reasoning_engine_stream(server_fixture: subprocess.Popen[str]) -> None:
     assert events, "No events from reasoning_engine adapter"
     has_text = any(
         (event.get("content") or {}).get("parts")
-        and any(part.get("text") for part in event["content"]["parts"])
+        and any(part.get("text") or part.get("inlineData") or part.get("inline_data") for part in event["content"]["parts"])
         for event in events
     )
-    assert has_text, "No text content in reasoning_engine events"
+    assert has_text, "No text or inline_data content in reasoning_engine events"
+

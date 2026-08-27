@@ -50,8 +50,9 @@ def test_agent_stream() -> None:
         if (
             event.content
             and event.content.parts
-            and any(part.text for part in event.content.parts)
+            and any(part.text or part.inline_data for part in event.content.parts)
         ):
             has_text_content = True
             break
-    assert has_text_content, "Expected at least one message with text content"
+    assert has_text_content, "Expected at least one message with text or inline_data content"
+
