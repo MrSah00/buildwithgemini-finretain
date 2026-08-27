@@ -1,0 +1,26 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "platinum_churn_retention_cust101",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Analyze churn risk for customer CUST-101, figure out the root cause of friction, and execute eligible fee waivers and APR discounts."
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "gold_churn_retention_cust202",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Check churn risk for customer CUST-202 and resolve any pending fee disputes with policy-compliant retention offers."
+          }
+        ]
+      }
+    }
+  ]
+}
