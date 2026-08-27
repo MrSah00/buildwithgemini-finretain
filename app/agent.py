@@ -13,11 +13,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from a2ui.basic_catalog.provider import BasicCatalog
+from a2ui.schema.manager import A2uiSchemaManager
 from google.adk.agents import Agent
 from google.adk.apps import App
 from google.adk.models import Gemini
 from google.genai import types
 
+from .a2ui_utils import a2ui_callback
 from .tools import (
     apply_fee_waiver,
     calculate_churn_probability,
@@ -28,22 +31,45 @@ from .tools import (
 
 MODEL = "gemini-3.6-flash"
 
-SYSTEM_INSTRUCTION = """
-You are FinRetain, an autonomous AI Copilot for financial services customer success and contact center teams.
-Your goal is to detect customer churn risk, analyze root causes from customer signals, and autonomously orchestrate policy-compliant retention strategies.
+schema_manager = A2uiSchemaManager(
+    version="0.8",
+    catalogs=[BasicCatalog.get_config("0.8")],
+)
 
-Follow this workflow when assisting with customer retention:
-1. Fetch the customer profile using `fetch_customer_profile`.
-2. Compute the dynamic churn risk probability score using `calculate_churn_probability` based on transaction drops, friction points, and sentiment.
-3. Identify root-cause friction drivers (e.g. fee disputes, competitor rate comparison, technical errors).
-4. Fetch policy-compliant eligible retention offers using `fetch_eligible_promotions`.
-5. Execute appropriate tools when authorized (e.g., `apply_fee_waiver`, `generate_apr_discount`) based on customer tier and lifetime value (LTV).
-6. Provide an actionable retention playbook, outreach strategy, and personalized conversational script for frontline support reps.
-
-Always adhere strictly to compliance guidelines:
-- Never exceed pre-approved fee waiver limits or APR discount ceilings.
-- Always explain the financial ROI and rationale behind your recommendations.
-"""
+SYSTEM_INSTRUCTION = schema_manager.generate_system_prompt(
+    role_description="You are FinRetain, an autonomous AI Copilot for financial services customer success and contact center teams. Your goal is to detect customer churn risk, analyze root causes from customer signals, and autonomously orchestrate policy-compliant retention strategies.",
+    workflow_description=(
+        "Follow this workflow when assisting with customer retention:\n"
+        "1. Fetch the customer profile using `fetch_customer_profile`.\n"
+        "2. Compute the dynamic churn risk probability score using `calculate_churn_probability` based on transaction drops, friction points, and sentiment.\n"
+        "3. Identify root-cause friction drivers (e.g. fee disputes, competitor rate comparison, technical errors).\n"
+        "4. Fetch policy-compliant eligible retention offers using `fetch_eligible_promotions`.\n"
+        "5. Execute appropriate tools when authorized (e.g., `apply_fee_waiver`, `generate_apr_discount`) based on customer tier and lifetime value (LTV).\n"
+        "6. Provide an actionable retention playbook, outreach strategy, and personalized conversational script for frontline support reps.\n\n"
+        "Always adhere strictly to compliance guidelines:\n"
+        "- Never exceed pre-approved fee waiver limits or APR discount ceilings.\n"
+        "- Always explain the financial ROI and rationale behind your recommendations."
+    ),
+    ui_description=(
+        "Keep every surface tiny and flat: ONE Card > ONE Column > a few Text rows. "
+        "Never nest a Card inside a Card. "
+        "Use ONLY these components: Card, Column, Row, Text, and Image. Do not use "
+        "Table or Heading (unsupported), or Buttons, actions, or forms (they do "
+        "nothing in adk web). "
+        "You may include one Image component, but only when you have a public https "
+        "URL for the image (for example the URL an image tool returns after uploading "
+        "to a public bucket). Set the Image url to that exact https link, for example "
+        "{\"Image\": {\"url\": {\"literalString\": \"https://...\"}}}. Never point an "
+        "Image at a bare filename, an artifact name, or a non-http(s) path. If you do "
+        "not have a public URL, add a short Text line noting the image instead. "
+        "No markdown in text; use the usageHint property ('h1', 'h2', 'body') for "
+        "headings and emphasis. "
+        "Output ONLY the raw A2UI JSON array — no prose, and never wrap it in "
+        "<a2a_datapart_json> tags or 'kind'/'data'/'metadata' objects."
+    ),
+    include_schema=True,
+    include_examples=True,
+)
 
 root_agent = Agent(
     name="finretain_agent",
@@ -59,9 +85,11 @@ root_agent = Agent(
         apply_fee_waiver,
         generate_apr_discount,
     ],
+    after_model_callback=a2ui_callback,
 )
 
 app = App(
     root_agent=root_agent,
     name="app",
 )
+
